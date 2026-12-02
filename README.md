@@ -24,4 +24,24 @@ The Windows updater connected to the AMP through its USB serial interface. The l
 
 The updater's final port error came after the X1 appeared. The updater was still looking for the original AMP identity, `041E:6007`. The independent firmware query after the restart reported `1.0.220525.1100`, confirming the X1 firmware was running on the tested device.
 
+## Findings from earlier attempts
+
+- Creative App mapped the X1 USB ID `041E:3286` to firmware model `ZZ0090`. Its public catalog listed one X1 release, `1.0.220525.1100`, and the release metadata did not point to an older package. [Creative firmware catalog](https://files.creative.com/creative/bin/firmware/fwureleases/ZZ0090/ZZ0090_release.json) · [Release metadata](https://files.creative.com/creative/bin/firmware/fwureleases/ZZ0090/1.0.220525.1100/ZZ0090_metadata.json)
+- On the original AMP, the Creative SDK acknowledged receipt of all 1,273,212 bytes of the stock X1 package, then returned status `0x80` before installation. A factory reset did not change that result. The log does not identify the reason for the rejection.
+- SXFI Control offered AMP firmware `2.01.08` via its own Windows updater. A lookup using X1 identifiers returned no X1 entry in the SXFI Control catalog.
+- Some earlier updater attempts stopped while reopening the USB serial port after a recovery restart. The successful run logged two distinct events before the port error: firmware finalization succeeded, and Windows enumerated the new X1 USB identity.
+
+## Check the current Windows USB identity
+
+This PowerShell command reads the current Plug and Play device list. An X1 USB ID confirms enumeration, and a separate firmware query is needed to confirm the installed version.
+
+```powershell
+Get-PnpDevice -PresentOnly |
+    Where-Object InstanceId -Match '^USB\\VID_041E&PID_(6007|3286)\\' |
+    Select-Object FriendlyName, Status, @{
+        Name = 'UsbId'
+        Expression = { ($_.InstanceId -split '\\')[1] }
+    }
+```
+
 Creative documents firmware updates for the Sound Blaster X1 through the Creative App. [Creative App guide](https://support.creative.com/kb/ShowArticle.aspx?sid=200686)
